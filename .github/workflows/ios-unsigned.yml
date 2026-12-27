@@ -1,0 +1,29 @@
+name: Build unsigned IPA
+
+on: [workflow_dispatch, push]
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f project.yml ]; then
+            ZIP_FILE="$(ls AutoPickAI-iOS-*.zip | head -n 1)"
+            echo "Unzip $ZIP_FILE"
+            unzip -q "$ZIP_FILE" -d src
+            cd src
+          fi
+          brew install xcodegen
+          chmod +x scripts/build-ipa.sh
+          ./scripts/build-ipa.sh --unsigned
+          echo "IPA=$(pwd)/build/ipa/AutoPickAI-unsigned.ipa" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoPickAI-unsigned-ipa
+          path: ${{ env.IPA }}
+          if-no-files-found: error
