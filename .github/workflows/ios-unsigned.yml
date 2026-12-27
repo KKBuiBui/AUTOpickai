@@ -4,7 +4,7 @@ on: [workflow_dispatch, push]
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -13,7 +13,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f project.yml ]; then
-            ZIP_FILE="$(ls AutoPickAI-iOS-*.zip | head -n 1)"
+            ZIP_FILE="$(ls AutoPickAI-iOS-*.zip | sort -V | tail -n 1)"
             echo "Unzip $ZIP_FILE"
             unzip -q "$ZIP_FILE" -d src
             cd src
