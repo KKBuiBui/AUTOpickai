@@ -11,18 +11,31 @@ jobs:
       - name: Build unsigned IPA
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          LOG="$GITHUB_WORKSPACE/build.log"
+          : > "$LOG"
           if [ ! -f project.yml ]; then
             ZIP_FILE="$(ls AutoPickAI-iOS-*.zip | sort -V | tail -n 1)"
-            echo "Unzip $ZIP_FILE"
+            echo "Unzip $ZIP_FILE" | tee -a "$LOG"
             unzip -q "$ZIP_FILE" -d src
             cd src
           fi
-          brew install xcodegen
+          brew install xcodegen 2>&1 | tee -a "$LOG"
           chmod +x scripts/build-ipa.sh
-          ./scripts/build-ipa.sh --unsigned
-          echo "IPA=$(pwd)/build/ipa/AutoPickAI-unsigned.ipa" >> "$GITHUB_ENV"
+          ./scripts/build-ipa.sh --unsigned 2>&1 | tee -a "$LOG"
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" -eq 0 ]; then
+            echo "IPA=$(pwd)/build/ipa/AutoPickAI-unsigned.ipa" >> "$GITHUB_ENV"
+          fi
+          exit $CODE
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: AutoPickAI-unsigned-ipa
           path: ${{ env.IPA }}
